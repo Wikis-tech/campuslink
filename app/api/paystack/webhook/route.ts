@@ -111,10 +111,11 @@ export async function POST(request: Request) {
           // A subscription.create notification is not proof that the exact
           // server-created CampusMode payment was settled for the right amount.
           // Only charge.success -> Paystack Verify -> reconcile may first
-          // activate Pro. Keep provider renewal codes in sync AFTER activation.
+          // activate Pro. Save provider identifiers on the existing pending
+          // checkout too, so out-of-order subscription.create is not lost.
           const { data: existing } = await admin.from('subscriptions')
             .select('id,status').eq('vendor_id', customer.vendor_id).eq('plan_id', plan.id)
-            .eq('status', 'active').order('created_at',{ascending:false}).limit(1).maybeSingle()
+            .in('status', ['inactive', 'active']).order('created_at',{ascending:false}).limit(1).maybeSingle()
           if (existing?.id) {
             const { error: updateError } = await admin.from('subscriptions').update({
               provider_customer_code: customerCode,
