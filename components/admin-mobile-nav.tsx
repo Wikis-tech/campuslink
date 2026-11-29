@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Building2, CalendarRange, GraduationCap, Home, Mail, Menu, Palette, ShieldAlert, ShieldCheck, ShoppingBag, Store, UserCog } from 'lucide-react'
+import { Building2, CalendarRange, GraduationCap, Home, Mail, Menu, Palette, ShieldAlert, ShieldCheck, Shield, ShoppingBag, Store, UserCog } from 'lucide-react'
 import { ThemeToggle } from '@/components/theme-toggle'
 
 const nav = [
@@ -48,7 +48,7 @@ export function AdminMobileNav({ email, role, globalRole, isGlobalAdmin = false 
       </div>
     </header>
     <nav className="admin-mobile-bottom-nav" aria-label="Admin mobile navigation">
-      <div>{[...visibleNav, ...(globalRole === 'super_admin' ? [{ href:'/control-center/branding', label:'Branding', icon:Palette }] : [])].map(({href,label,icon:Icon})=>{
+      <div>{[...visibleNav, ...(globalRole === 'super_admin' ? [{ href:'/control-center/security', label:'Security', icon:Shield }, { href:'/control-center/branding', label:'Branding', icon:Palette }] : [])].map(({href,label,icon:Icon})=>{
         const active=href==='/control-center'?pathname===href:pathname.startsWith(href)
         return <Link prefetch={false} href={href} key={href} className={active?'active':''}><Icon size={18}/><span>{label}</span></Link>
       })}</div>
