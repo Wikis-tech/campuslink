@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { reconcileSuccessfulPaystackPayment } from '@/lib/billing-reconcile'
-import { paystackEventFingerprint, verifyPaystackWebhookSignature } from '@/lib/paystack'
+import { paystackEventFingerprint, verifyPaystackWebhookSignature, verifyPaystackTransaction } from '@/lib/paystack'
 
 export const runtime = 'nodejs'
 
@@ -131,7 +131,42 @@ export async function POST(request: Request) {
           if (eventType === 'subscription.not_renew') await admin.from('subscriptions').update({ status:'non_renewing', cancel_at_period_end:true, updated_at:now.toISOString() }).eq('id',localSub.id)
           if (eventType === 'subscription.disable') await admin.from('subscriptions').update({ status:'cancelled', cancelled_at:now.toISOString(), current_period_end:now.toISOString(), updated_at:now.toISOString() }).eq('id',localSub.id)
           if (eventType === 'invoice.payment_failed') await admin.from('subscriptions').update({ status:'attention', grace_period_ends_at:new Date(now.getTime()+3*86400000).toISOString(), updated_at:now.toISOString() }).eq('id',localSub.id)
-          if (eventType === 'invoice.update' && data.paid === true) await admin.from('subscriptions').update({ status:'active', grace_period_ends_at:null, last_payment_at:now.toISOString(), current_period_end:data.subscription?.next_payment_date || data.next_payment_date || null, updated_at:now.toISOString() }).eq('id',localSub.id)
+          if (eventType === 'invoice.update' && data.paid === true) {
+            // A signed invoice event is not enough to grant/restore entitlements.
+            // Paystack's transaction verification must match the authoritative
+            // local subscription plan amount, currency and account.
+            const reference = typeof data.transaction === 'object'
+              ? String(data.transaction?.reference || '')
+              : String(data.reference || '')
+            const { data: localBilling } = await admin.from('subscriptions')
+              .select('plan_id,provider_customer_code').eq('id', localSub.id).single()
+            const { data: expectedPlan } = localBilling?.plan_id
+              ? await admin.from('subscription_plans').select('price_kobo,currency,paystack_plan_code')
+                .eq('id', localBilling.plan_id).single()
+              : { data: null }
+            if (reference && expectedPlan && localBilling) {
+              const verified = await verifyPaystackTransaction(reference)
+              const tx: any = verified.data
+              const matches = String(tx?.status) === 'success'
+                && String(tx?.reference) === reference
+                && Number(tx?.amount) === Number(expectedPlan.price_kobo)
+                && String(tx?.currency || '').toUpperCase() === String(expectedPlan.currency).toUpperCase()
+                && String(tx?.customer?.customer_code || '') === String(localBilling.provider_customer_code)
+                && (!tx?.plan?.plan_code || String(tx.plan.plan_code) === String(expectedPlan.paystack_plan_code))
+              if (!matches) throw new Error('Paystack renewal transaction verification mismatch')
+              const { error: renewalError } = await admin.from('subscriptions').update({
+                status: 'active', grace_period_ends_at: null,
+                last_payment_at: tx.paid_at || now.toISOString(),
+                current_period_end: data.subscription?.next_payment_date || data.next_payment_date || null,
+                updated_at: now.toISOString(),
+              }).eq('id', localSub.id)
+              if (renewalError) throw renewalError
+            } else {
+              // Do not grant Pro on an unverifiable invoice. Log a non-secret
+              // diagnostic and investigate with Paystack TEST webhook payloads.
+              console.warn('Paystack paid invoice deferred: no verifiable renewal reference or plan')
+            }
+          }
           await refreshEntitlements(admin, localSub.vendor_id)
         }
       }
