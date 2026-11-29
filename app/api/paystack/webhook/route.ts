@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { reconcileSuccessfulPaystackPayment } from '@/lib/billing-reconcile'
-import { paystackEventFingerprint, verifyPaystackWebhookSignature, verifyPaystackTransaction } from '@/lib/paystack'
+import { assertPaystackTestMode, paystackEventFingerprint, verifyPaystackWebhookSignature, verifyPaystackTransaction } from '@/lib/paystack'
 
 export const runtime = 'nodejs'
 
@@ -30,6 +30,13 @@ async function refreshEntitlements(admin: ReturnType<typeof createAdminClient>, 
 }
 
 export async function POST(request: Request) {
+  // Prevent a mistakenly installed live key from processing live webhook
+  // events before the explicit Stage 5 production approval.
+  try {
+    assertPaystackTestMode()
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 503 })
+  }
   const contentLength = Number(request.headers.get('content-length') || 0)
   if (contentLength > 262144) return NextResponse.json({ ok: false }, { status: 413 })
 
