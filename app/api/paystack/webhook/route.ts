@@ -101,16 +101,23 @@ export async function POST(request: Request) {
           admin.from('subscription_plans').select('id').eq('paystack_plan_code', planCode).maybeSingle(),
         ])
         if (customer?.vendor_id && plan?.id) {
-          const { data: existing } = await admin.from('subscriptions').select('id').eq('vendor_id', customer.vendor_id).eq('plan_id', plan.id).order('created_at',{ascending:false}).limit(1).maybeSingle()
-          const values = {
-            vendor_id: customer.vendor_id, plan_id: plan.id, provider: 'paystack', status: 'active', provider_customer_code: customerCode,
-            provider_subscription_code: data.subscription_code || null, provider_email_token: data.email_token || null,
-            starts_at: data.createdAt || new Date().toISOString(), current_period_start: data.createdAt || new Date().toISOString(),
-            current_period_end: data.next_payment_date || null, cancel_at_period_end: false, grace_period_ends_at: null, updated_at: new Date().toISOString(),
+          // A subscription.create notification is not proof that the exact
+          // server-created CampusMode payment was settled for the right amount.
+          // Only charge.success -> Paystack Verify -> reconcile may first
+          // activate Pro. Keep provider renewal codes in sync AFTER activation.
+          const { data: existing } = await admin.from('subscriptions')
+            .select('id,status').eq('vendor_id', customer.vendor_id).eq('plan_id', plan.id)
+            .eq('status', 'active').order('created_at',{ascending:false}).limit(1).maybeSingle()
+          if (existing?.id) {
+            const { error: updateError } = await admin.from('subscriptions').update({
+              provider_customer_code: customerCode,
+              provider_subscription_code: data.subscription_code || null,
+              provider_email_token: data.email_token || null,
+              current_period_end: data.next_payment_date || null,
+              updated_at: new Date().toISOString(),
+            }).eq('id', existing.id)
+            if (updateError) throw updateError
           }
-          if (existing?.id) await admin.from('subscriptions').update(values).eq('id', existing.id)
-          else await admin.from('subscriptions').insert(values)
-          await refreshEntitlements(admin, customer.vendor_id)
         }
       }
     }
