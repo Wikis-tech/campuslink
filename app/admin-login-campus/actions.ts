@@ -5,6 +5,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { recordSecurityEvent } from '@/lib/security-events'
 
 function genericFailure(): never {
   redirect('/admin-login-campus?error=Invalid%20administrator%20credentials')
@@ -53,6 +54,11 @@ export async function adminLogin(formData: FormData) {
   // Email throttling stops IP rotation; the broader IP threshold slows
   // credential stuffing without overly penalizing shared campus networks.
   if ((emailCountResult.count || 0) >= 5 || ipFailures >= 25) {
+    await recordSecurityEvent({
+      eventType: 'admin.login.throttled', severity: 'urgent', outcome: 'blocked',
+      subjectHash: emailKey, sourceHash: ipKey,
+      details: { reason: 'rate_limit', scope: ipFailures >= 25 ? 'ip' : 'account' },
+    })
     redirect('/admin-login-campus?error=Too%20many%20attempts.%20Try%20again%20later.')
   }
 
@@ -63,6 +69,10 @@ export async function adminLogin(formData: FormData) {
     const attempts = [{ attempt_key: emailKey, success: false }]
     if (ipKey) attempts.push({ attempt_key: ipKey, success: false })
     await admin.from('admin_login_attempts').insert(attempts)
+    await recordSecurityEvent({
+      eventType: 'admin.login.password_rejected', severity: 'review', outcome: 'failure',
+      subjectHash: emailKey, sourceHash: ipKey, details: { reason: 'invalid_credentials' },
+    })
     genericFailure()
   }
 
@@ -75,6 +85,11 @@ export async function adminLogin(formData: FormData) {
     const attempts = [{ attempt_key: emailKey, success: false }]
     if (ipKey) attempts.push({ attempt_key: ipKey, success: false })
     await admin.from('admin_login_attempts').insert(attempts)
+    await recordSecurityEvent({
+      eventType: 'admin.login.non_admin_blocked', severity: 'urgent', outcome: 'blocked',
+      actorId: authData.user.id, sourceHash: ipKey, subjectHash: emailKey,
+      details: { reason: 'no_active_admin_membership' },
+    })
     await supabase.auth.signOut()
     genericFailure()
   }
@@ -83,5 +98,10 @@ export async function adminLogin(formData: FormData) {
   // IP failures remain until expiry so one successful login cannot erase
   // credential-stuffing evidence for other accounts on the same source IP.
   await admin.from('admin_login_attempts').delete().eq('attempt_key', emailKey)
+  await recordSecurityEvent({
+    eventType: 'admin.login.password_accepted', severity: 'info', outcome: 'success',
+    actorId: authData.user.id, sourceHash: ipKey, subjectHash: emailKey,
+    details: { method: 'password', result: 'mfa_required' },
+  })
   redirect('/admin-login-campus/mfa')
 }
