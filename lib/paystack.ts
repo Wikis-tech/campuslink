@@ -41,6 +41,37 @@ async function paystackRequest<T>(path: string, init?: RequestInit) {
   return body
 }
 
+// Paystack's plan_code overrides the amount field during checkout.
+// Compare the provider's real TEST plan to the server-owned price record before
+// creating a Paystack customer, a local subscription or a pending payment.
+export async function assertPaystackPlanMatches(input: {
+  planCode: string
+  amountKobo: number
+  currency: string
+  billingInterval: string
+}) {
+  assertPaystackTestMode()
+  const response = await paystackRequest<{
+    plan_code: string
+    amount: number
+    currency: string
+    interval: string
+    domain: string
+  }>(`/plan/${encodeURIComponent(input.planCode)}`)
+  const plan = response.data
+  const expectedInterval = input.billingInterval === 'yearly' ? 'annually' : input.billingInterval
+  if (
+    String(plan?.plan_code) !== input.planCode ||
+    Number(plan?.amount) !== input.amountKobo ||
+    String(plan?.currency || '').toUpperCase() !== input.currency.toUpperCase() ||
+    String(plan?.interval || '') !== expectedInterval ||
+    (secretKey().startsWith('sk_test_') && String(plan?.domain || '') !== 'test')
+  ) {
+    throw new Error('Paystack plan amount, interval, currency or environment does not match the server price')
+  }
+  return plan
+}
+
 export async function createPaystackCustomer(input: {
   email: string
   firstName?: string | null
