@@ -1,0 +1,101 @@
+/* Stage 4 mobile navigation stabilisation. Scoped final overrides; do not alter
+   dashboard component structure or desktop sidebar dimensions. */
+@media (max-width: 1050px) {
+  .cl-student-header-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    min-width: 0;
+  }
+  /* Previous breakpoint hid the only Student sign-out/account menu. */
+  .cl-student-account-tools {
+    display: flex !important;
+    align-items: center;
+    justify-self: end;
+    min-width: 0;
+  }
+  .cl-student-global-search { grid-column: 2; min-width: 0; }
+  .cl-student-account-popover { max-width: min(310px, calc(100vw - 24px)); }
+}
+@media (max-width: 760px) {
+  .cl-student-header-row {
+    grid-template-columns: minmax(0,1fr) auto;
+    width: calc(100% - 24px);
+    gap: 8px;
+  }
+  .cl-student-brand { min-width: 0; }
+  .cl-student-brand img {
+    display: block; max-width: min(155px, 35vw); height: 42px;
+    object-fit: contain; object-position: left center;
+  }
+  .cl-student-global-search { grid-column: 1 / -1; width: 100%; min-width: 0; }
+  .cl-student-global-search input { min-width: 0; width: 100%; }
+  .cl-student-account-menu { position: relative; z-index: 220; }
+  .cl-student-account-popover { z-index: 240; right: 0; }
+  .cl-student-mobile-nav-clean {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0,1fr)) !important;
+    width: auto !important;
+    left: max(8px, env(safe-area-inset-left)) !important;
+    right: max(8px, env(safe-area-inset-right)) !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    padding: 6px !important;
+    overflow: visible !important;
+    box-sizing: border-box;
+  }
+  .cl-student-mobile-nav-clean a {
+    min-width: 0 !important;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 8px 3px;
+    touch-action: manipulation;
+  }
+  .cl-student-page,.cl-fv-page { min-width: 0; }
+  .cl-student-shell,.kv-student-page { max-width: 100%; }
+}
+@media (max-width: 820px) {
+  .v5e-mobile-bottom-nav.kv-vendor-mobile-nav {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box;
+    left: 0 !important; right: 0 !important;
+    bottom: 0 !important;
+    padding-left: max(6px, env(safe-area-inset-left)) !important;
+    padding-right: max(6px, env(safe-area-inset-right)) !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+    overflow: visible !important;
+    isolation: isolate;
+    z-index: 120 !important;
+  }
+  .kv-vendor-mobile-nav > a,
+  .kv-vendor-mobile-nav .v5e-mobile-more-button {
+    flex: 1 1 0;
+    min-width: 0 !important;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .kv-vendor-mobile-nav .v5e-mobile-more { flex: 1 1 0; min-width: 0; }
+  .kv-vendor-mobile-nav .v5e-mobile-sheet {
+    position: fixed !important;
+    max-height: min(68dvh, 520px);
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    z-index: 160 !important;
+  }
+  .admin-fiverr-app .admin-mobile-bottom-nav {
+    width: 100%; box-sizing: border-box;
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    overflow: visible; z-index: 1200;
+  }
+  .admin-mobile-bottom-nav > div {
+    min-width: 0; flex: 1 1 auto;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-mobile-bottom-nav a { flex: 0 0 auto; min-height: 46px; }
+  .admin-fiverr-app .admin-main { min-width: 0; overflow-x: clip; }
+  .admin-fiverr-app .admin-table-wrap { max-width: 100%; overflow-x: auto; }
+  .admin-mobile-brand img { width: min(116px, 27vw) !important; max-width: 100%; }
+}
