@@ -142,6 +142,23 @@ requireAll('app/api/paystack/webhook/route.ts',
    "Number(tx?.amount) === Number(expectedPlan.price_kobo)", "Paystack paid invoice deferred"],
   'webhook must verify payment before initial activation or renewal reactivation')
 
+// Launch-gate: subscription prices must never come from browser input.
+// Confirm that Pro can only be activated after Paystack's server-side
+// transaction verification matches the server-created payment ledger.
+requireAll('app/api/paystack/checkout/route.ts',
+  ["const body = await request.json()", "planSlug", ".from('subscription_plans')",
+   "Number(plan.price_kobo)", "amount_kobo: Number(plan.price_kobo)"],
+  'Paystack checkout must derive the full charge from the server-side plan')
+requireAll('lib/billing-reconcile.ts',
+  ["txStatus !== 'success'", "Number(tx.amount) !== Number(payment.amount_kobo)",
+   "Paystack reference mismatch", "Paystack currency mismatch",
+   "Paystack plan mismatch", "refresh_vendor_entitlements_after_billing"],
+  'Paystack fulfilment must verify success, amount, reference, currency and plan')
+requireAll('app/api/paystack/webhook/route.ts',
+  [".eq('status', 'active')", "Only charge.success -> Paystack Verify -> reconcile may first",
+   "verifyPaystackWebhookSignature(rawBody, signature)"],
+  'subscription.create must not independently activate an unpaid plan')
+
 if (failures.length) {
   console.error('Phase 7F release gate failed:')
   for (const failure of failures) console.error(' - ' + failure)
