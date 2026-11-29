@@ -35,6 +35,7 @@ import './loading-feedback.css'
 import './system-darkmode.css'
 import './pwa-foundation.css'
 import './share-preview.css'
+import './navigation-stability.css'
 
 const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans', display: 'swap' })
 const sora = Sora({ subsets: ['latin'], variable: '--font-sora', display: 'swap' })
