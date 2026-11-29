@@ -62,6 +62,11 @@ export function AdminMfaGate() {
       if (challenge.error) throw challenge.error
       const verified = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.data.id, code: code.trim() })
       if (verified.error) throw verified.error
+      // The server validates AAL2 and active Admin membership before recording.
+      // Logging failure must never block a legitimately verified Admin.
+      await fetch('/api/admin/security/mfa-confirmed', {
+        method: 'POST', cache: 'no-store', credentials: 'same-origin',
+      }).catch(() => null)
       window.location.replace('/control-center')
     } catch (err:any) {
       setError(err?.message || 'That authenticator code could not be verified.')
