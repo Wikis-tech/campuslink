@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BarChart3, Building2, CalendarRange, FolderKanban, GraduationCap, LayoutDashboard, LifeBuoy, Mail, MessageSquareText, Palette, ShieldAlert, ShieldCheck, Store, UserCog, ShoppingBag } from 'lucide-react'
+import { BarChart3, Building2, CalendarRange, FolderKanban, GraduationCap, LayoutDashboard, LifeBuoy, Mail, MessageSquareText, Palette, ShieldAlert, ShieldCheck, Shield, Store, UserCog, ShoppingBag } from 'lucide-react'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { AdminMobileNav } from '@/components/admin-mobile-nav'
 import { AdminSessionGuard } from '@/components/admin-session-guard'
@@ -62,6 +62,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {canSeeCategories ? <Link prefetch={false} href="/control-center/categories"><FolderKanban /> Categories</Link> : null}
             {canSeeAdmins ? <Link prefetch={false} href="/control-center/admins"><UserCog /> Admins</Link> : null}
             {canSeeAudit ? <Link prefetch={false} href="/control-center/audit"><BarChart3 /> Audit</Link> : null}
+            {context.globalRole === 'super_admin' ? <Link prefetch={false} href="/control-center/security"><Shield /> Security Centre</Link> : null}
             {context.globalRole === 'super_admin' ? <Link prefetch={false} href="/control-center/branding"><Palette /> Branding</Link> : null}
           </nav>
           <div className="admin-sidebar-foot">
