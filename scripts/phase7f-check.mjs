@@ -124,6 +124,24 @@ requireAll('supabase/migrations/202611270001_vendor_other_service_details.sql',
   ["add column if not exists other_service_details", "vendor_services_other_service_details_length"],
   'Other category details must remain bounded in the database')
 
+// Stage 4: never trust a browser price or an unverified subscription event.
+requireAll('lib/paystack.ts',
+  ["export async function assertPaystackPlanMatches(", "Number(plan?.amount) !== input.amountKobo", "billingInterval === 'yearly' ? 'annually'"],
+  'Paystack plan metadata must be checked against server-owned amount and interval')
+requireAll('app/api/paystack/checkout/route.ts',
+  ["await assertPaystackPlanMatches({", "planCode: plan.paystack_plan_code", "amountKobo: Number(plan.price_kobo)", "assertPaystackTestMode()"],
+  'checkout must use authoritative stored plan and verify provider plan')
+{
+  const source = read('app/api/paystack/checkout/route.ts')
+  if (source.indexOf('await assertPaystackPlanMatches({') >= source.indexOf('createPaystackCustomer({')) {
+    failures.push('app/api/paystack/checkout/route.ts: provider price verification must occur before creating customer')
+  }
+}
+requireAll('app/api/paystack/webhook/route.ts',
+  ["Only charge.success -> Paystack Verify -> reconcile may first", "verifyPaystackTransaction(reference)",
+   "Number(tx?.amount) === Number(expectedPlan.price_kobo)", "Paystack paid invoice deferred"],
+  'webhook must verify payment before initial activation or renewal reactivation')
+
 if (failures.length) {
   console.error('Phase 7F release gate failed:')
   for (const failure of failures) console.error(' - ' + failure)
