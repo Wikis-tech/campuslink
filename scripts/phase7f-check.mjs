@@ -159,6 +159,34 @@ requireAll('app/api/paystack/webhook/route.ts',
    "verifyPaystackWebhookSignature(rawBody, signature)"],
   'subscription.create must not independently activate an unpaid plan')
 
+// Stage 4 Security Centre: privileged telemetry must never be exposed to
+// Students, Vendors, School Admins or browsers without server authorization.
+requireAll('app/admin-v2/security/page.tsx',
+  ["requireAdminContext()", "context.globalRole !== 'super_admin'", "notFound()",
+   "createAdminClient()", "security_events", "admin_login_attempts"],
+  'Security Centre must enforce Super Admin plus AAL2 on the server')
+requireAll('app/api/admin/security/mfa-confirmed/route.ts',
+  ["supabase.auth.getUser()", "currentLevel !== 'aal2'", "admin_memberships",
+   "institution_admin_assignments", "recordSecurityEvent"],
+  'MFA login telemetry must recheck account, role and AAL2 on the server')
+requireAll('lib/security-events.ts',
+  ["import 'server-only'", "permitted =", "createAdminClient()"],
+  'Security event ingestion must be service-only and redact unapproved fields')
+requireAll('app/admin-login-campus/actions.ts',
+  ["admin.login.password_rejected", "admin.login.throttled",
+   "admin.login.password_accepted", "admin.login.non_admin_blocked"],
+  'Admin login security signal coverage must remain intact')
+requireAll('app/navigation-stability.css',
+  [".cl-student-account-tools", ".cl-student-mobile-nav-clean",
+   ".kv-vendor-mobile-nav", ".admin-mobile-bottom-nav"],
+  'Responsive nav and Student account access must remain consistent')
+{
+  const student = read('app/onboarding/student/page.tsx')
+  if (student.includes('Kampiv<span>o</span>')) {
+    failures.push('app/onboarding/student/page.tsx: legacy wordmark must be removed')
+  }
+}
+
 if (failures.length) {
   console.error('Phase 7F release gate failed:')
   for (const failure of failures) console.error(' - ' + failure)
