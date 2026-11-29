@@ -155,7 +155,7 @@ requireAll('lib/billing-reconcile.ts',
    "Paystack plan mismatch", "refresh_vendor_entitlements_after_billing"],
   'Paystack fulfilment must verify success, amount, reference, currency and plan')
 requireAll('app/api/paystack/webhook/route.ts',
-  [".eq('status', 'active')", "Only charge.success -> Paystack Verify -> reconcile may first",
+  [".in('status', ['inactive', 'active'])", "Only charge.success -> Paystack Verify -> reconcile may first",
    "verifyPaystackWebhookSignature(rawBody, signature)"],
   'subscription.create must not independently activate an unpaid plan')
 
