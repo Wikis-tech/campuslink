@@ -24,6 +24,8 @@ export function assertPaystackTestMode() {
 }
 
 async function paystackRequest<T>(path: string, init?: RequestInit) {
+  // Block *all* accidental live-key calls until the controlled go-live switch.
+  assertPaystackTestMode()
   const response = await fetch(`${PAYSTACK_BASE_URL}${path}`, {
     ...init,
     headers: {
