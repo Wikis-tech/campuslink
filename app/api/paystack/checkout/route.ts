@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { assertPaystackTestMode, createPaystackCustomer, initializeSubscriptionTransaction } from '@/lib/paystack'
+import { assertPaystackTestMode, assertPaystackPlanMatches, createPaystackCustomer, initializeSubscriptionTransaction } from '@/lib/paystack'
 
 const ALLOWED_PLANS = new Set(['pro-monthly', 'pro-annual'])
 
@@ -42,6 +42,15 @@ export async function POST(request: Request) {
       .eq('slug', planSlug).eq('tier', 'pro').eq('is_active', true).eq('is_public', true).maybeSingle()
 
     if (!plan?.paystack_plan_code) return NextResponse.json({ error: 'Paystack test plan is not configured yet.' }, { status: 503 })
+
+    // Plan codes on Paystack determine the actual subscription charge, so a
+    // matching local price alone is insufficient. Fail closed on any mismatch.
+    await assertPaystackPlanMatches({
+      planCode: plan.paystack_plan_code,
+      amountKobo: Number(plan.price_kobo),
+      currency: String(plan.currency),
+      billingInterval: planSlug === 'pro-annual' ? 'yearly' : 'monthly',
+    })
 
     const { data: currentSub } = await admin.from('subscriptions').select('id,status').eq('vendor_id', user.id)
       .in('status', ['active','attention','non_renewing']).limit(1).maybeSingle()
