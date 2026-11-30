@@ -137,8 +137,10 @@ export async function completeVendorOnboarding(formData: FormData) {
   const baseSlug = slugify(businessName) || 'vendor'
   const vendorSlug = `${baseSlug}-${userId.slice(0, 8)}`
 
-  const { error: vendorError } = await supabase.from('vendor_profiles').upsert({
-    id: userId,
+  // The database deliberately grants Vendors only safe, column-scoped
+  // INSERT/UPDATE permissions. A general upsert can try to UPDATE the
+  // primary key on conflict; use explicit insert versus owner-scoped update.
+  const vendorFields = {
     business_name: businessName,
     slug: vendorSlug,
     description,
@@ -147,9 +149,29 @@ export async function completeVendorOnboarding(formData: FormData) {
     website_url: websiteUrl || null,
     location_text: locationText,
     vendor_type: vendorType,
-  }, { onConflict: 'id' })
+  }
+  const { data: existingVendor, error: lookupError } = await supabase
+    .from('vendor_profiles')
+    .select('id,verification_status,onboarding_completed_at')
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (lookupError) {
+    console.error('Vendor onboarding lookup failed', { code: lookupError.code })
+    await cleanupUpload()
+    redirect('/onboarding/vendor?error=We%20could%20not%20check%20your%20existing%20business%20profile#vendor-onboarding-feedback')
+  }
+  if (existingVendor?.onboarding_completed_at || (existingVendor && existingVendor.verification_status !== 'pending')) {
+    await cleanupUpload()
+    redirect('/vendor-v2')
+  }
+
+  const { error: vendorError } = existingVendor
+    ? await supabase.from('vendor_profiles').update(vendorFields).eq('id', userId)
+    : await supabase.from('vendor_profiles').insert({ id: userId, ...vendorFields })
 
   if (vendorError) {
+    console.error('Vendor onboarding profile save failed', { code: vendorError.code })
     await cleanupUpload()
     redirect('/onboarding/vendor?error=We%20could%20not%20save%20your%20business%20profile#vendor-onboarding-feedback')
   }
