@@ -176,19 +176,39 @@ export async function completeVendorOnboarding(formData: FormData) {
     redirect('/onboarding/vendor?error=We%20could%20not%20save%20your%20business%20profile#vendor-onboarding-feedback')
   }
 
-  const { error: schoolError } = await supabase.from('vendor_institutions').upsert({
-    vendor_id: userId,
-    institution_id: institutionId,
-    status: 'pending',
-    is_primary: true,
-    reviewed_by: null,
-    reviewed_at: null,
-    review_note: null,
-  }, { onConflict: 'vendor_id,institution_id' })
+  // Campus approvals are Admin-controlled. Retry a partially completed
+  // onboarding without attempting to UPDATE or reset an existing approval.
+  const { data: existingCampus, error: campusLookupError } = await supabase
+    .from('vendor_institutions')
+    .select('status')
+    .eq('vendor_id', userId)
+    .eq('institution_id', institutionId)
+    .maybeSingle()
 
-  if (schoolError) {
+  if (campusLookupError) {
+    console.error('Vendor onboarding campus lookup failed', { code: campusLookupError.code })
     await cleanupUpload()
-    redirect('/onboarding/vendor?error=We%20could%20not%20save%20your%20school%20selection#vendor-onboarding-feedback')
+    redirect('/onboarding/vendor?error=We%20could%20not%20check%20your%20campus%20application#vendor-onboarding-feedback')
+  }
+  if (existingCampus && existingCampus.status !== 'pending') {
+    await cleanupUpload()
+    redirect('/onboarding/vendor?error=This%20campus%20application%20already%20has%20a%20decision.%20Contact%20support%20before%20resubmitting#vendor-onboarding-feedback')
+  }
+  if (!existingCampus) {
+    const { error: schoolError } = await supabase.from('vendor_institutions').insert({
+      vendor_id: userId,
+      institution_id: institutionId,
+      status: 'pending',
+      is_primary: true,
+      reviewed_by: null,
+      reviewed_at: null,
+      review_note: null,
+    })
+    if (schoolError) {
+      console.error('Vendor onboarding campus insert failed', { code: schoolError.code })
+      await cleanupUpload()
+      redirect('/onboarding/vendor?error=We%20could%20not%20save%20your%20school%20selection#vendor-onboarding-feedback')
+    }
   }
 
   const { data: existingService } = await supabase
