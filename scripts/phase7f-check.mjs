@@ -187,6 +187,24 @@ requireAll('app/navigation-stability.css',
   }
 }
 
+// Vendor registration must never rely on table-wide INSERT/UPDATE grants.
+// Owner-authenticated writes use safe column privileges and an explicit
+// insert-or-update path, not a full-row UPSERT that modifies protected fields.
+requireAll('app/onboarding/vendor/actions.ts',
+  ["existingVendor", "vendorFields", ".from('vendor_profiles').insert({ id: userId, ...vendorFields })",
+   ".from('vendor_profiles').update(vendorFields).eq('id', userId)",
+   "existingCampus", ".from('vendor_institutions').insert"],
+  'Vendor onboarding must use safe owner-scoped inserts and idempotent campus retries')
+requireAll('supabase/migrations/20261130171500_vendor_profile_owner_safe_grants.sql',
+  ["grant insert (", "grant update (", "onboarding_completed_at", "verification_submitted_at"],
+  'Vendor profile writes need narrowly scoped grants, not privileged status editing')
+{
+  const grants = read('supabase/migrations/20261130171500_vendor_profile_owner_safe_grants.sql')
+  if (/grant\\s+(insert|update)\\s+on\\s+public\\.vendor_profiles\\s+to\\s+authenticated/i.test(grants)) {
+    failures.push('vendor_profiles: table-wide owner write permission is unsafe')
+  }
+}
+
 if (failures.length) {
   console.error('Phase 7F release gate failed:')
   for (const failure of failures) console.error(' - ' + failure)
