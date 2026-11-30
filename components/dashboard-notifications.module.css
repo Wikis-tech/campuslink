@@ -24,3 +24,60 @@
 .compact .bell{width:32px;height:32px;border-radius:10px}
 .compact .popover{top:calc(100% + 10px)}
 @media(max-width:700px){.compact{width:auto}.compact .panel{width:auto}.compact .trigger{width:42px}.compact .popover{position:fixed;left:12px;right:12px;top:74px;width:auto}}
+
+/* CampusMode: notifications must inherit the selected dark appearance.
+   Scope changes to this module so light mode and unrelated cards stay intact. */
+html[data-theme='dark'] .shell .trigger {
+  background:#142235!important;
+  border:1px solid #30445d!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.24);
+  color:#f0f5fc!important;
+}
+html[data-theme='dark'] .shell .triggerCopy strong {color:#f3f7ff!important}
+html[data-theme='dark'] .shell .triggerCopy small {color:#aabbd2!important}
+html[data-theme='dark'] .shell .bell {
+  background:#203a55!important;
+  color:#6ee0a1!important;
+}
+html[data-theme='dark'] .shell .badge {border-color:#142235}
+html[data-theme='dark'] .shell .popover {
+  background:#132238!important;
+  border-color:#334a63!important;
+  color:#edf5ff!important;
+  box-shadow:0 22px 60px rgba(0,0,0,.38);
+}
+html[data-theme='dark'] .shell .head {
+  background:#182b43!important;
+  border-bottom-color:#344b63!important;
+}
+html[data-theme='dark'] .shell .title small {color:#6ee0a1!important}
+html[data-theme='dark'] .shell .title strong,
+html[data-theme='dark'] .shell .copy strong,
+html[data-theme='dark'] .shell .empty strong {color:#f3f7ff!important}
+html[data-theme='dark'] .shell .item {
+  background:#132238!important;
+  border-bottom-color:#30445d!important;
+}
+html[data-theme='dark'] .shell .unread {
+  background:#1b3449!important;
+  box-shadow:inset 3px 0 0 #20a953!important;
+}
+html[data-theme='dark'] .shell .mail {background:#223a53;color:#aebfd5}
+html[data-theme='dark'] .shell .unread .mail {background:#174b38;color:#76e7a6}
+html[data-theme='dark'] .shell .copy p,
+html[data-theme='dark'] .shell .empty,
+html[data-theme='dark'] .shell .empty span {color:#bbcade!important}
+html[data-theme='dark'] .shell .copy small {color:#9dafc8!important}
+html[data-theme='dark'] .shell .textButton,
+html[data-theme='dark'] .shell .read,
+html[data-theme='dark'] .shell .open {color:#80b5ff!important}
+html[data-theme='dark'] .shell .dismiss {color:#b5c5da!important}
+html[data-theme='dark'] .shell .textButton:hover,
+html[data-theme='dark'] .shell .read:hover,
+html[data-theme='dark'] .shell .open:hover {color:#a6d1ff!important}
+html[data-theme='dark'] .shell .dismiss:hover {color:#ffffff!important}
+html[data-theme='dark'] .shell :is(button,a):focus-visible,
+html[data-theme='dark'] .shell .trigger:focus-visible {
+  outline:2px solid #80b5ff;
+  outline-offset:3px;
+}
